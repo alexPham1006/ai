@@ -6,12 +6,8 @@ export const calculatorTool: Tool = {
   description: "Performs basic mathematical calculations",
 
   async execute(input: string): Promise<string> {
-    try {
-      const result = eval(input);
+    const result = eval(input);
 
-      return result.toString();
-    } catch (error) {
-      return "Calculation failed";
-    }
+    return result.toString();
   },
 };

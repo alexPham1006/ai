@@ -1,5 +1,7 @@
 export function logStep(title: string, data: unknown) {
-  console.log(`\n=== ${title} ===`);
+  console.log(`\n[${new Date().toISOString()}] ${title}`);
 
-  console.log(data);
+  console.dir(data, {
+    depth: null,
+  });
 }

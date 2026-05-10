@@ -8,20 +8,16 @@ export type AgentStatus =
 
 export type AgentStep = {
   thought: string;
-
   selectedTool?: string;
-
   toolInput?: string;
-
   toolOutput?: string;
-
   error?: string;
+  retryCount?: number;
 };
 
 export type AgentState = {
+  executionId: string;
   userQuery: string;
-
   status: AgentStatus;
-
   steps: AgentStep[];
 };
