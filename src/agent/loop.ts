@@ -7,6 +7,8 @@ import { selectTool } from "./planner";
 import { logStep } from "../infra/logger";
 import { shouldRetry } from "./retry";
 import { sleep } from "../infra/sleep";
+import { getRecentContext } from "../memory/memory";
+import { reflectOnFailures } from "./reflection";
 
 export async function runAgentLoop(state: AgentState, tools: Tool[]) {
   while (state.status !== "DONE" && state.status !== "FAILED") {
@@ -52,6 +54,12 @@ export async function runAgentLoop(state: AgentState, tools: Tool[]) {
     logStep("EXECUTING", state);
 
     try {
+      const memoryContext = getRecentContext(state);
+
+      logStep("MEMORY_CONTEXT", {
+        memoryContext,
+      });
+
       const result = await tool.execute(input);
 
       state.status = "OBSERVING";
@@ -87,6 +95,12 @@ export async function runAgentLoop(state: AgentState, tools: Tool[]) {
       logStep("FAILED", state);
     }
   }
+
+  const reflection = reflectOnFailures(state);
+
+  logStep("REFLECTION", {
+    reflection,
+  });
 
   return state;
 }
