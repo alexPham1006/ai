@@ -44,9 +44,6 @@ export async function runAgentLoop(state: AgentState, tools: Tool[]) {
         tool: tool.name,
       });
 
-      // try {
-      // const result = await tool.execute(action.input);
-
       let success = false;
 
       while (!success) {
@@ -61,6 +58,11 @@ export async function runAgentLoop(state: AgentState, tools: Tool[]) {
             console.log("executionInput", executionInput);
           }
 
+          if (executionInput === "__LAST_COMMAND_OUTPUT__") {
+            const commandResult = state.workingMemory["run_command"];
+            executionInput = JSON.stringify(commandResult, null, 2);
+          }
+
           const result = await tool.execute(executionInput);
 
           const trace = traceExecution(state);
@@ -69,12 +71,17 @@ export async function runAgentLoop(state: AgentState, tools: Tool[]) {
           const memoryContext = getRecentContext(state);
           logStep("MEMORY_CONTEXT", { memoryContext });
 
-          step.toolOutput = result;
+          step.toolOutput = JSON.stringify(result);
           state.steps.push(step);
           state.workingMemory[tool.name] = result;
 
           state.status = "OBSERVING";
-          logStep("OBSERVATION", { result });
+          logStep("OBSERVATION", {
+            success: result.success,
+            stdout: result.stdout,
+            stderr: result.stderr,
+            durationMs: result.durationMs,
+          });
 
           const observation = analyzeStep(step);
           logStep("ANALYSIS", { observation });
@@ -88,138 +95,27 @@ export async function runAgentLoop(state: AgentState, tools: Tool[]) {
           success = true;
         } catch (error) {
           step.error = String(error);
-
           state.steps.push(step);
-
           step.retryCount = (step.retryCount ?? 0) + 1;
-
-          logStep("EXECUTION_FAILED", {
-            retryCount: step.retryCount,
-
-            error,
-          });
+          logStep("EXECUTION_FAILED", { retryCount: step.retryCount, error });
 
           if (shouldRetry(step.retryCount)) {
             state.status = "PLANNING";
-
             logStep("RETRYING_EXECUTION", state);
-
             await sleep(1000);
-
             continue;
           }
 
           state.status = "FAILED";
-
-          logStep("FAILED", {
-            error,
-          });
-
+          logStep("FAILED", { error });
           break;
         }
       }
-
-      //   step.toolOutput = result;
-
-      //   state.status = "OBSERVING";
-
-      //   logStep("OBSERVATION", {
-      //     result,
-      //   });
-      // } catch (error) {
-      //   step.error = String(error);
-
-      //   state.status = "FAILED";
-
-      //   logStep("FAILED", {
-      //     error,
-      //   });
-
-      //   break;
-      // }
     }
 
     if (state.status !== "FAILED") {
       state.status = "DONE";
     }
-
-    //   if (!plan) {
-    //     state.status = "FAILED";
-
-    //     state.steps.push({
-    //       thought: "No suitable plan found",
-    //       error: "Plan generation failed",
-    //     });
-
-    //     break;
-    //   }
-
-    //   state.status = "EXECUTING";
-
-    //   const input = state.userQuery.replace("calculate", "");
-
-    //   let currentStep = state.steps[state.steps.length - 1];
-
-    //   const isRetrying =
-    //     currentStep &&
-    //     currentStep.error &&
-    //     shouldRetry(currentStep.retryCount ?? 0);
-
-    //   if (!isRetrying) {
-    //     currentStep = {
-    //       thought: "Selected calculator tool",
-    //       selectedTool: tool.name,
-    //       toolInput: input,
-    //       retryCount: 0,
-    //     };
-
-    //     state.steps.push(currentStep);
-    //   }
-
-    //   logStep("EXECUTING", state);
-
-    //   try {
-    //     const memoryContext = getRecentContext(state);
-
-    //     logStep("MEMORY_CONTEXT", {
-    //       memoryContext,
-    //     });
-
-    //     const result = await tool.execute(input);
-
-    //     state.status = "OBSERVING";
-
-    //     state.steps[state.steps.length - 1].toolOutput = result;
-
-    //     logStep("OBSERVING", state);
-
-    //     state.status = "DONE";
-    //   } catch (error) {
-    //     const currentStep = state.steps[state.steps.length - 1];
-
-    //     currentStep.error = String(error);
-
-    //     currentStep.retryCount = (currentStep.retryCount ?? 0) + 1;
-
-    //     logStep("EXECUTION_FAILED", {
-    //       retryCount: currentStep.retryCount,
-    //       error,
-    //     });
-
-    //     if (shouldRetry(currentStep.retryCount)) {
-    //       state.status = "PLANNING";
-
-    //       logStep("RETRYING_EXECUTION", state);
-
-    //       await sleep(1000);
-    //       continue;
-    //     }
-
-    //     state.status = "FAILED";
-
-    //     logStep("FAILED", state);
-    //   }
-    // }
 
     const reflection = reflectOnFailures(state);
 

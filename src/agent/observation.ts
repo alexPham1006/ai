@@ -15,7 +15,7 @@ export function analyzeStep(step: AgentStep): Observation {
     };
   }
 
-  if (step.toolOutput?.includes("failed")) {
+  if (step.error) {
     return {
       success: false,
       shouldReplan: true,

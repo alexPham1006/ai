@@ -6,7 +6,7 @@ import { createExecutionId } from "./infra/id";
 async function main() {
   const state: AgentState = {
     executionId: createExecutionId(),
-    userQuery: "calculate 2 + 2 summarize",
+    userQuery: "run ls summarize command",
     status: "IDLE",
     steps: [],
     replanCount: 0,
