@@ -20,4 +20,6 @@ export type AgentState = {
   userQuery: string;
   status: AgentStatus;
   steps: AgentStep[];
+  replanCount?: number;
+  workingMemory: Record<string, unknown>;
 };
